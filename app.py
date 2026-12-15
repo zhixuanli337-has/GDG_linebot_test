@@ -1,4 +1,5 @@
 import os
+import google.generativeai as genai
 from dotenv import load_dotenv
 from flask import Flask, request, abort
 from linebot.v3.webhook import WebhookHandler, Event
@@ -15,6 +16,9 @@ import logging
 
 # 加載 .env 文件中的變數
 load_dotenv()
+
+genai.configure(api_key=os.getenv("GEMINI_API_KEY"))
+model = genai.GenerativeModel("gemini-3.1-flash-lite")
 
 # 從環境變數中讀取 LINE 的 Channel Access Token 和 Channel Secret
 line_token = os.getenv('LINE_TOKEN')
@@ -60,8 +64,10 @@ def handle_message(event: Event):
         user_message = event.message.text  # 使用者的訊息
         app.logger.info(f"收到的訊息: {user_message}")
 
-        # 使用 GPT 生成回應
-        reply_text = ("你說了：" + user_message)
+        response = model.generate_content(
+            f"請一律使用臺灣繁體中文回答。\n\n{user_message}"
+        )
+        reply_text = response.text if response else "抱歉，我無法回答這個問題。"
 
         line_bot_api.reply_message(
             event.reply_token,
